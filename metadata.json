@@ -1,0 +1,8 @@
+{
+  "name": "BillCraft",
+  "description": "Design. Generate. Manage. Business billing, visual form builder, and custom document generation platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

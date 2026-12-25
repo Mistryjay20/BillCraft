@@ -1,0 +1,22 @@
+-- REVIEW GATE: intentionally contains no executable SQL.
+-- Step 6B.8C explicitly defers RPC implementation until an independent review
+-- approves function ownership, RLS interaction, grants, locking, and audit.
+-- Do not run this file.
+--
+-- Proposed future operation (not implemented):
+--   proto_api.change_member_role(organization_id uuid,
+--                               target_user_id uuid,
+--                               new_role text)
+--
+-- Required review conditions:
+-- 1. Caller role must be authenticated; actor is auth.uid(), never an input.
+-- 2. Only an active Owner of the locked organization may manage memberships.
+-- 3. The prototype operation may only change a non-Owner to Admin/Staff/Viewer.
+--    Owner grants/demotions and Owner targets remain denied in this prototype.
+-- 4. Lock organization first, then reread actor and target membership.
+-- 5. Mutation and audit_events insert must be atomic.
+-- 6. Owner role must be NOLOGIN, NOSUPERUSER, NOBYPASSRLS, not own tables,
+--    and receive only required table privileges and RLS policies.
+-- 7. Use SECURITY DEFINER only with SET search_path = '' and qualified names.
+-- 8. Revoke function EXECUTE from PUBLIC/anon; grant only to authenticated.
+-- 9. No service-role key, direct database connection, or raw-GUC identity.

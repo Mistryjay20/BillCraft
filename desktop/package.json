@@ -1,0 +1,15 @@
+{
+  "name": "billcraft-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BillCraft Windows Desktop Client (Tauri 2 wrapper connecting to centralized HTTPS FastAPI backend)",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:win": "tauri build --target x86_64-pc-windows-msvc"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0"
+  }
+}

@@ -1,0 +1,1 @@
+"""BillCraft FastAPI backend package."""

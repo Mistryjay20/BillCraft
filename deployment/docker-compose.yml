@@ -1,0 +1,65 @@
+version: "3.9"
+
+# BillCraft Production Deployment — Browser SaaS + FastAPI + Supabase Cloud
+# Production PostgreSQL and Storage are hosted on Supabase Cloud (no self-hosted Postgres container).
+
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile.backend
+    container_name: billcraft-backend
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+
+      # Supabase Cloud PostgreSQL (TLS enforced automatically for remote hosts)
+      # Use Supavisor transaction pooler (port 6543) or direct/session URI for DATABASE_URL,
+      # and Supabase Direct / Session Pooler URI for DIRECT_DATABASE_URL (used by Alembic).
+      DATABASE_URL: ${DATABASE_URL:?Set Supabase Cloud PostgreSQL DATABASE_URL in .env}
+      DIRECT_DATABASE_URL: ${DIRECT_DATABASE_URL:-}
+      DB_SSL_MODE: ${DB_SSL_MODE:-require}
+      DB_USE_POOLER: ${DB_USE_POOLER:-auto}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-20}
+      DB_POOL_TIMEOUT: ${DB_POOL_TIMEOUT:-30}
+      DB_POOL_RECYCLE: ${DB_POOL_RECYCLE:-1800}
+      DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-30000}
+
+      # Existing FastAPI JWT Authentication
+      JWT_SECRET: ${JWT_SECRET:?Set 32+ char JWT_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set distinct 32+ char JWT_REFRESH_SECRET in .env}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-14}
+
+      # Supabase Storage (private bucket, server-side service role key; no S3 credentials required)
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-supabase}
+      SUPABASE_URL: ${SUPABASE_URL:?Set SUPABASE_URL in .env}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?Set SUPABASE_SERVICE_ROLE_KEY in .env}
+      SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-billcraft-documents}
+      SUPABASE_STORAGE_TIMEOUT_SECONDS: ${SUPABASE_STORAGE_TIMEOUT_SECONDS:-30}
+
+      # Security, CORS & Rate Limiting
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set explicit browser SaaS CORS_ORIGINS in .env}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-*}
+      APP_URL: ${APP_URL:-}
+      FORCE_HTTPS_HEADERS: ${FORCE_HTTPS_HEADERS:-true}
+      REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-45}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_DEFAULT: ${RATE_LIMIT_DEFAULT:-120/minute}
+      RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH:-15/minute}
+      RATE_LIMIT_PUBLIC: ${RATE_LIMIT_PUBLIC:-30/minute}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      # Set this to the actual reverse-proxy source IP/CIDR(s); never use "*".
+      # The loopback-only default is safe but may need adjustment for Docker bridges.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1,::1}
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/api/v1/health/ready || exit 1"]
+      interval: 30s
+      timeout: 10s
+      start_period: 25s
+      retries: 3
